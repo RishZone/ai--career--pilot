@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     openai_base_url: str | None = None
     llm_model: str = "gpt-4o-mini"
     token_minutes: int = 60
+    daily_total: int = 50
     hourly_analyses: int = 10
 
 
