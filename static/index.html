@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Career Pilot</title>
+<style>
+:root{color-scheme:light dark;--a:#1f5eff}body{font:16px/1.5 system-ui;max-width:46rem;margin:auto;padding:1rem}
+input,textarea,button{font:inherit;width:100%;box-sizing:border-box;padding:.6rem;margin:.3rem 0}
+button{background:var(--a);color:#fff;border:0;border-radius:6px;cursor:pointer}button:disabled{opacity:.5}
+pre{white-space:pre-wrap;border-left:4px solid var(--a);padding-left:1rem}
+</style>
+<h1>AI Career Pilot</h1>
+<form id="auth"><input name="email" type="email" placeholder="Email" required>
+<input name="password" type="password" placeholder="Password (10+ characters)" minlength="10" maxlength="72" required>
+<button value="login">Sign in</button><button value="register">Create account</button></form>
+<form id="job" hidden><label>Resume (PDF, DOCX or TXT)<input name="resume" type="file" accept=".pdf,.docx,.txt" required></label>
+<label>Job description<textarea name="jd" rows="8" minlength="50" maxlength="15000" required></textarea></label>
+<button>Analyze resume</button></form>
+<p id="msg" role="status"></p><pre id="out"></pre>
+<script>
+const $=id=>document.getElementById(id);
+function show(){const t=sessionStorage.t;$('auth').hidden=!!t;$('job').hidden=!t}
+async function api(url,opts){const r=await fetch(url,opts);const d=await r.json().catch(()=>({}));
+ if(!r.ok){if(r.status===401){delete sessionStorage.t;show()}throw Error(typeof d.detail==='string'?d.detail:'Check your input')}return d}
+$('auth').onsubmit=async e=>{e.preventDefault();try{
+ const d=await api('/api/'+e.submitter.value,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});
+ sessionStorage.t=d.access_token;$('msg').textContent='';show()}catch(x){$('msg').textContent=x.message}};
+$('job').onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;$('msg').textContent='Analyzing…';$('out').textContent='';
+ try{const d=await api('/api/analyses',{method:'POST',headers:{Authorization:'Bearer '+sessionStorage.t},body:new FormData(e.target)});
+ const list=a=>a.map(x=>'• '+x).join('\n');
+ $('out').textContent=`Keyword match: ${d.original.score}% before, ${d.tailored.score}% after\nMissing: ${d.original.missing.join(', ')}\n\nSkill gaps\n${list(d.skill_gaps)}\n\nCareer paths\n${list(d.career_paths)}\n\nRoadmap\n${list(d.roadmap)}\n\nATS resume (check every line before sending)\n\n${d.ats_resume}`;
+ $('msg').textContent=''}catch(x){$('msg').textContent=x.message}b.disabled=false};
+show();
+</script></html>
